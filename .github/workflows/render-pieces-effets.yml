@@ -1,0 +1,50 @@
+name: Render pièces et effets PNG
+
+# Régénère les 15 sprites PNG (pièces et effets) à partir de la source Three.js quand elle change.
+on:
+  push:
+    paths:
+      - 'assets/pieces-effets/pieces.mjs'
+      - 'assets/pieces-effets/lib.mjs'
+      - 'assets/pieces-effets/pieces/**'
+      - 'assets/pieces-effets/render.mjs'
+      - 'assets/pieces-effets/package.json'
+      - '.github/workflows/render-pieces-effets.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install dependencies
+        working-directory: assets/pieces-effets
+        run: npm install --no-audit --no-fund
+
+      - name: Install Chromium
+        working-directory: assets/pieces-effets
+        run: npx playwright install --with-deps chromium
+
+      - name: Render PNG
+        working-directory: assets/pieces-effets
+        run: npm run render
+
+      - name: Commit PNG
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/pieces-effets/*.png
+          if git diff --cached --quiet; then
+            echo "PNG inchangés"
+          else
+            git commit -m "Render pièces et effets PNG [skip ci]"
+            git push
+          fi
