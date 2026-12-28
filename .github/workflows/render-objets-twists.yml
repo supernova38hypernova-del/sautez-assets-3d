@@ -1,0 +1,50 @@
+name: Render objets des twists PNG
+
+# Régénère les 7 sprites PNG 220x220 à partir de la source Three.js quand elle change.
+on:
+  push:
+    paths:
+      - 'assets/objets-twists/objets.mjs'
+      - 'assets/objets-twists/lib.mjs'
+      - 'assets/objets-twists/objets/**'
+      - 'assets/objets-twists/render.mjs'
+      - 'assets/objets-twists/package.json'
+      - '.github/workflows/render-objets-twists.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install dependencies
+        working-directory: assets/objets-twists
+        run: npm install --no-audit --no-fund
+
+      - name: Install Chromium
+        working-directory: assets/objets-twists
+        run: npx playwright install --with-deps chromium
+
+      - name: Render PNG
+        working-directory: assets/objets-twists
+        run: npm run render
+
+      - name: Commit PNG
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/objets-twists/*.png
+          if git diff --cached --quiet; then
+            echo "PNG inchangés"
+          else
+            git commit -m "Render objets des twists PNG [skip ci]"
+            git push
+          fi
