@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>SAUTEZ ! passagers — rendu</title>
+  <style>
+    html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; }
+    #stage { width: 160px; height: 210px; background: transparent; }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/node_modules/three/build/three.module.js",
+        "three/addons/": "/node_modules/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="stage"></div>
+  <script type="module">
+    import { renderPassager } from '/assets/passagers/scene-passagers.mjs';
+    const name = new URLSearchParams(location.search).get('char') || 'mamie';
+    try {
+      renderPassager(name);
+      window.__ready = true;
+    } catch (e) {
+      window.__error = String((e && e.stack) || e);
+      window.__ready = 'error';
+    }
+  </script>
+</body>
+</html>
