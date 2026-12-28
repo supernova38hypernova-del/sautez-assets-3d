@@ -1,5 +1,6 @@
 // SAUTEZ ! Ascenseur 13 — registre des portes d'étage et de l'indicateur.
 // Chaque entrée : nom du PNG, taille finale, marge mini, fonction de construction.
+// Les 9 PNG sont rendus par `npm run render` (render.mjs) et re-commits par le workflow.
 import { makePorte } from './modeles/porte.mjs';
 import { makeIndicateur, makePanneau13 } from './modeles/indicateur.mjs';
 
