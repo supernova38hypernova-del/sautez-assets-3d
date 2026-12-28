@@ -43,7 +43,15 @@ jobs:
           git add assets/cabine-cristal/cabine-cristal.png
           if git diff --cached --quiet; then
             echo "PNG inchangé"
-          else
-            git commit -m "Render cabine Cristal PNG [skip ci]"
-            git push
+            exit 0
           fi
+          git commit -m "Render cabine Cristal PNG [skip ci]"
+          for i in 1 2 3 4 5 6; do
+            if git push origin HEAD:main; then
+              exit 0
+            fi
+            echo "Push rejeté, rebase et nouvel essai $i"
+            sleep $((i * 5))
+            git pull --rebase origin main
+          done
+          exit 1
