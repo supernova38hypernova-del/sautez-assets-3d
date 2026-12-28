@@ -1,14 +1,16 @@
 // SAUTEZ ! Ascenseur 13 — rendu des 3 sprites PNG du heros.
 // Usage : node render_heros.mjs
-// Prerequis : npm install three playwright sharp && npx playwright install chromium
+// Prerequis : npm install three playwright sharp pngquant-bin && npx playwright install chromium
 // Sortie : heros_repos.png, heros_saut.png, heros_rate.png (240x280, alpha 0 hors du personnage)
 
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
 import { chromium } from 'playwright';
 import sharp from 'sharp';
+import pngquant from 'pngquant-bin'; // chemin du binaire pngquant installé par le paquet npm
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const VIEW = { width: 240, height: 280, pixelRatio: 2 };
@@ -99,10 +101,18 @@ for (const pose of POSES) {
   // réduction propre 480x560 -> 240x280 (Lanczos), alpha conservé ; master truecolor gardé dans _raw/
   const truePath = path.join(RAW_DIR, `heros_${pose}_240x280_truecolor.png`);
   await sharp(rawPath).resize(VIEW.width, VIEW.height, { kernel: 'lanczos3', fit: 'fill' }).png({ compressionLevel: 9 }).toFile(truePath);
-  // PNG final : indexé 256 couleurs + transparence alpha (tRNS), ~9 Ko au lieu de ~38 Ko, aspect identique à 1×
-  // (mettre palette: false pour livrer le master truecolor)
+  // PNG final : quantifié 48 couleurs + transparence alpha (tRNS) avec pngquant (paquet npm pngquant-bin)
+  // -> ~5,0 à 5,7 Ko au lieu de ~40 Ko, aspect identique à 1× (retirer cette étape pour livrer le truecolor)
   const outPath = path.join(ROOT, `heros_${pose}.png`);
-  await sharp(truePath).png({ palette: true, colours: 256, quality: 100, effort: 10, dither: 0.5, compressionLevel: 9 }).toFile(outPath);
+  let quantized = false;
+  if (typeof pngquant === 'string' && fs.existsSync(pngquant)) {
+    const r = spawnSync(pngquant, ['--force', '--output', outPath, '--colors', '48', '--floyd=0.3', '--speed', '1', truePath], { stdio: ['ignore', 'ignore', 'ignore'] });
+    quantized = r.status === 0 && fs.existsSync(outPath);
+  }
+  if (!quantized) {
+    // repli sans pngquant : palette 256 couleurs via sharp (~9 Ko, même aspect à 1×)
+    await sharp(truePath).png({ palette: true, colours: 256, quality: 100, effort: 10, dither: 0.5, compressionLevel: 9 }).toFile(outPath);
+  }
 
   // controle : taille, alpha, boîte visible, marges (après décodage du PNG final)
   const meta = await sharp(outPath).metadata();
