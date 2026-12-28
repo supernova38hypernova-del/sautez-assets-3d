@@ -1,0 +1,50 @@
+name: Render badges de récompense PNG
+
+# Régénère les 8 sprites PNG 200x200 à partir de la source Three.js quand elle change.
+on:
+  push:
+    paths:
+      - 'assets/badges-recompenses/badges.mjs'
+      - 'assets/badges-recompenses/lib.mjs'
+      - 'assets/badges-recompenses/badges/**'
+      - 'assets/badges-recompenses/render.mjs'
+      - 'assets/badges-recompenses/package.json'
+      - '.github/workflows/render-badges-recompenses.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install dependencies
+        working-directory: assets/badges-recompenses
+        run: npm install --no-audit --no-fund
+
+      - name: Install Chromium
+        working-directory: assets/badges-recompenses
+        run: npx playwright install --with-deps chromium
+
+      - name: Render PNG
+        working-directory: assets/badges-recompenses
+        run: npm run render
+
+      - name: Commit PNG
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/badges-recompenses/badge_*.png
+          if git diff --cached --quiet; then
+            echo "PNG inchangés"
+          else
+            git commit -m "Render badges de récompense PNG [skip ci]"
+            git push
+          fi

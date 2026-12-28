@@ -1,0 +1,15 @@
+{
+  "name": "sautez-badges-recompenses",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Badges de récompense 3D (Three.js + Chromium headless) pour SAUTEZ ! Ascenseur 13",
+  "scripts": {
+    "render": "node render.mjs"
+  },
+  "dependencies": {
+    "playwright": "^1.66.1",
+    "pngjs": "^7.0.0",
+    "three": "^0.188.0"
+  }
+}
