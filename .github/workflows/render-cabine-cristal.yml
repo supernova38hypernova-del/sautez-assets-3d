@@ -1,0 +1,49 @@
+name: Render cabine Cristal PNG
+
+# Régénère le sprite PNG 600x840 à partir de la source Three.js quand elle change.
+on:
+  push:
+    paths:
+      - 'assets/cabine-cristal/cabine-cristal.js'
+      - 'assets/cabine-cristal/cristal-textures.js'
+      - 'assets/cabine-cristal/render.mjs'
+      - 'assets/cabine-cristal/package.json'
+      - '.github/workflows/render-cabine-cristal.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install dependencies
+        working-directory: assets/cabine-cristal
+        run: npm install --no-audit --no-fund
+
+      - name: Install Chromium
+        working-directory: assets/cabine-cristal
+        run: npx playwright install --with-deps chromium
+
+      - name: Render PNG
+        working-directory: assets/cabine-cristal
+        run: npm run render
+
+      - name: Commit PNG
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/cabine-cristal/cabine-cristal.png
+          if git diff --cached --quiet; then
+            echo "PNG inchangé"
+          else
+            git commit -m "Render cabine Cristal PNG [skip ci]"
+            git push
+          fi
