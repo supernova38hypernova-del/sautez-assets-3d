@@ -1,0 +1,29 @@
+name: fix-passagers
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.fix/**'
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Rebuild PNGs
+        run: |
+          set -euo pipefail
+          git checkout 214dbb455d907c64ee95cbf04482a77e53165e4f -- .rebuild
+          cp .fix/parts/* .rebuild/
+          for n in mamie presse chien ado; do
+            cat .rebuild/${n}_part*.txt | tr -d '\n\r ' | base64 -d > assets/passagers/passager_${n}.png
+          done
+          rm -rf .rebuild .fix .github/workflows/rebuild-passagers.yml .github/workflows/fix-passagers.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Fix rebuilt passager PNGs"
+          git push
