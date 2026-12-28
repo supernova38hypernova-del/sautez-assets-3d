@@ -10,7 +10,8 @@ Sprites PNG du héros de **SAUTEZ ! Ascenseur 13**, rendus depuis un vrai modèl
 | `heros_repos.png` | debout, prêt à sauter (léger fléchissement, sourire) | **240 × 280 px** | RGBA 8 bits, alpha 0 hors du personnage |
 | `heros_saut.png` | plein saut : bras levés en V, jambes repliées, grand sourire | **240 × 280 px** | RGBA 8 bits, alpha 0 |
 | `heros_rate.png` | raté / chute : buste renversé en arrière, bras rejetés derrière, bouche ouverte, casquette qui s'envole | **240 × 280 px** | RGBA 8 bits, alpha 0 |
-| `heros_scene.js` | source Three.js : modèle du groom, 3 poses, lumières, caméra, cadrage auto (`boot()`, `createHero()`, `VIEW`, `PALETTE`) | — | module ES |
+| `heros_scene.js` | source Three.js : scène, lumières, caméra, cadrage automatique (`boot()`) ; réexporte `createHero`, `VIEW`, `PALETTE` | — | module ES |
+| `heros_groom.js` | source Three.js : modèle du groom et 3 poses (`createHero()`, `VIEW`, `PALETTE`, `POSE_NAMES`) | — | module ES |
 | `render_heros.mjs` | rendu : serveur local, Chromium headless (Playwright), capture 2× à fond transparent, réduction Lanczos (sharp), contrôle alpha/marges, planches de contrôle | — | script Node |
 | `NOTES.md` | ce fichier | — | — |
 
@@ -40,7 +41,7 @@ Poids des PNG : 37,9 Ko (`repos`), 42,0 Ko (`saut`), 41,7 Ko (`rate`).
 
 ## Rendu (comment c'est fabriqué)
 
-1. `heros_scene.js` construit le groom (hiérarchie : hanche → genou → pied ; épaule → manche → main ; cou → tête → visage + casquette) et les 3 poses.
+1. `heros_groom.js` construit le groom (hiérarchie : hanche → genou → pied ; épaule → manche → main ; cou → tête → visage + casquette) et les 3 poses ; `heros_scene.js` (`boot()`) monte la scène, les lumières et la caméra.
 2. La caméra est placée automatiquement : pour chaque pose, les 8 coins de la boîte englobante exacte (sommets réels) sont projetés en pixels ; la distance commune est ajustée pour que la pose la plus encombrante garde 13 px de marge, puis chaque pose est recentrée.
 3. `render_heros.mjs` sert le dossier en HTTP local, ouvre la page dans Chromium headless (Playwright, WebGL par SwiftShader), capture la scène à **480 × 560** (`deviceScaleFactor: 2`, `omitBackground: true`, canvas `alpha: true`, `setClearColor(0x000000, 0)`), puis réduit à **240 × 280** avec un filtre Lanczos (sharp).
    - 240 × 280 = 2× la taille d'affichage visée (120 × 140 px CSS pour un écran 360 × 640, soit 240 × 280 dans le canvas 720 × 1280 du jeu) ; le rendu à 480 × 560 donne un anticrénelage propre.
@@ -50,7 +51,7 @@ Poids des PNG : 37,9 Ko (`repos`), 42,0 Ko (`saut`), 41,7 Ko (`rate`).
 ## Relancer
 
 ```bash
-# dans le dossier qui contient heros_scene.js, render_heros.mjs et NOTES.md
+# dans le dossier qui contient heros_scene.js, heros_groom.js, render_heros.mjs et NOTES.md
 npm install three playwright sharp
 npx playwright install chromium          # télécharge Chromium headless
 node render_heros.mjs                    # écrit heros_repos.png, heros_saut.png, heros_rate.png
@@ -58,7 +59,7 @@ node render_heros.mjs                    # écrit heros_repos.png, heros_saut.pn
 
 - Versions utilisées : Node 24.22, three 0.188, Playwright 1.66 (Chromium headless shell 161), sharp 0.35.
 - Si Chromium ne démarre pas faute de bibliothèques système (`libglib-2.0.so.0`, `libX11.so.6`, `libnss3`, `libasound.so.2`…) : `npx playwright install-deps chromium` avec un compte root, ou extraire localement les paquets `.deb` (`apt-get download …` + `dpkg-deb -x`) et lancer avec `LD_LIBRARY_PATH=<dossier>/usr/lib/x86_64-linux-gnu node render_heros.mjs`. C'est ce qui a été fait ici (pas de root dans la machine de rendu).
-- Réglages dans `heros_scene.js` : `VIEW` (largeur, hauteur, suréchantillonnage, marge, focale, azimut, plongée), `PALETTE`, lumières dans `boot()`, poses dans `POSE_FN` et expressions dans `EYE_OF` / `BROW_OF` / `MOUTH_OF`.
+- Réglages : `VIEW` (largeur, hauteur, suréchantillonnage, marge, focale, azimut, plongée), `PALETTE`, poses (`POSE_FN`) et expressions (`EYE_OF` / `BROW_OF` / `MOUTH_OF`) dans `heros_groom.js` ; lumières et ombres dans `boot()` (`heros_scene.js`).
 - Le rendu est déterministe (aucun aléatoire, aucune animation) : relancer redonne les mêmes images.
 
 ## Utilisation en jeu (canvas 2D)
