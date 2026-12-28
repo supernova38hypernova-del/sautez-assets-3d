@@ -20,6 +20,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-node@v4
         with:
@@ -44,7 +46,12 @@ jobs:
           git add assets/portes-etages/*.png
           if git diff --cached --quiet; then
             echo "PNG inchangés"
-          else
-            git commit -m "Render portes d'étage PNG [skip ci]"
-            git push
+            exit 0
           fi
+          git commit -m "Render portes d'étage PNG [skip ci]"
+          for i in 1 2 3 4 5 6; do
+            git pull --rebase --autostash origin main && git push origin HEAD:main && exit 0
+            sleep 10
+          done
+          echo "Envoi impossible après 6 tentatives"
+          exit 1
