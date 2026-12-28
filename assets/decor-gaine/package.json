@@ -1,0 +1,15 @@
+{
+  "name": "sautez-decor-gaine",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Fond de gaine d'ascenseur 3D (Three.js + Chromium headless) pour SAUTEZ ! Ascenseur 13",
+  "scripts": {
+    "render": "node render.mjs"
+  },
+  "dependencies": {
+    "playwright": "^1.66.1",
+    "pngjs": "^7.0.0",
+    "three": "^0.188.0"
+  }
+}
