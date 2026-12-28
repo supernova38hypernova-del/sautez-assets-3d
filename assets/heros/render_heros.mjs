@@ -1,7 +1,7 @@
 // SAUTEZ ! Ascenseur 13 — rendu des 3 sprites PNG du heros.
 // Usage : node render_heros.mjs
 // Prerequis : npm install three playwright sharp && npx playwright install chromium
-// Sortie : heros_repos.png, heros_saut.png, heros_rate.png (240x280, RGBA, fond alpha 0)
+// Sortie : heros_repos.png, heros_saut.png, heros_rate.png (240x280, alpha 0 hors du personnage)
 
 import http from 'node:http';
 import fs from 'node:fs';
@@ -96,11 +96,15 @@ for (const pose of POSES) {
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   const rawPath = path.join(RAW_DIR, `heros_${pose}_480x560.png`);
   await page.screenshot({ path: rawPath, omitBackground: true, type: 'png' });
+  // réduction propre 480x560 -> 240x280 (Lanczos), alpha conservé ; master truecolor gardé dans _raw/
+  const truePath = path.join(RAW_DIR, `heros_${pose}_240x280_truecolor.png`);
+  await sharp(rawPath).resize(VIEW.width, VIEW.height, { kernel: 'lanczos3', fit: 'fill' }).png({ compressionLevel: 9 }).toFile(truePath);
+  // PNG final : indexé 256 couleurs + transparence alpha (tRNS), ~9 Ko au lieu de ~38 Ko, aspect identique à 1×
+  // (mettre palette: false pour livrer le master truecolor)
   const outPath = path.join(ROOT, `heros_${pose}.png`);
-  // réduction propre 480x560 -> 240x280 (Lanczos), alpha conservé
-  await sharp(rawPath).resize(VIEW.width, VIEW.height, { kernel: 'lanczos3', fit: 'fill' }).png({ compressionLevel: 9 }).toFile(outPath);
+  await sharp(truePath).png({ palette: true, colours: 256, quality: 100, effort: 10, dither: 0.5, compressionLevel: 9 }).toFile(outPath);
 
-  // controle : taille, alpha, boîte visible, marges
+  // controle : taille, alpha, boîte visible, marges (après décodage du PNG final)
   const meta = await sharp(outPath).metadata();
   const { data, info: raw } = await sharp(outPath).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   let minX = raw.width, minY = raw.height, maxX = -1, maxY = -1, opaque = 0, semi = 0;
